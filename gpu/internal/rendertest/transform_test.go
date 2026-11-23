@@ -199,3 +199,59 @@ func TestTransformOrder(t *testing.T) {
 		r.expect(64+41, 64, transparent)
 	})
 }
+
+// scaledImage is a 2×2 image with a distinct, opaque color per pixel.
+func scaledImage() paint.ImageOp {
+	im := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	im.Set(0, 0, colornames.Red)
+	im.Set(1, 0, colornames.Green)
+	im.Set(0, 1, colornames.Blue)
+	im.Set(1, 1, colornames.Yellow)
+	return paint.NewImageOp(im)
+}
+
+// TestScaleTextureAligned draws a scaled image whose bounds are whole
+// pixels.
+func TestScaleTextureAligned(t *testing.T) {
+	run(t, func(o *op.Ops) {
+		scaledImage().Add(o)
+		defer op.Affine(f32.AffineId().Scale(f32.Point{}, f32.Pt(64, 32)).Offset(f32.Pt(0, 32))).Push(o).Pop()
+		paint.PaintOp{}.Add(o)
+	}, func(r result) {
+		r.expect(64, 31, transparent)
+		r.expect(0, 32, colornames.Red)
+		r.expect(127, 95, colornames.Yellow)
+		r.expect(64, 96, transparent)
+	})
+}
+
+// TestScaleTextureClipped draws a scaled image with fractional bounds
+// cropped by a whole-pixel clip, as when covering a box.
+func TestScaleTextureClipped(t *testing.T) {
+	run(t, func(o *op.Ops) {
+		defer clip.Rect{Min: image.Pt(16, 16), Max: image.Pt(112, 112)}.Push(o).Pop()
+		scaledImage().Add(o)
+		defer op.Affine(f32.AffineId().Scale(f32.Point{}, f32.Pt(67.5, 67.5)).Offset(f32.Pt(-3.5, -3.5))).Push(o).Pop()
+		paint.PaintOp{}.Add(o)
+	}, func(r result) {
+		r.expect(15, 64, transparent)
+		r.expect(16, 16, colornames.Red)
+		r.expect(111, 111, colornames.Yellow)
+		r.expect(112, 64, transparent)
+	})
+}
+
+// TestScaleTextureFractional draws a scaled image with fractional bounds,
+// whose edges must stay anti-aliased.
+func TestScaleTextureFractional(t *testing.T) {
+	run(t, func(o *op.Ops) {
+		scaledImage().Add(o)
+		defer op.Affine(f32.AffineId().Scale(f32.Point{}, f32.Pt(25.5, 25.5)).Offset(f32.Pt(10.5, 20.25))).Push(o).Pop()
+		paint.PaintOp{}.Add(o)
+	}, func(r result) {
+		r.expect(9, 40, transparent)
+		r.expect(20, 30, colornames.Red)
+		r.expect(55, 65, colornames.Yellow)
+		r.expect(62, 40, transparent)
+	})
+}

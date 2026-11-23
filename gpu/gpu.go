@@ -1095,10 +1095,15 @@ loop:
 			if cl.Empty() {
 				continue
 			}
+			if _, hx, _, hy, _, _ := t.Elems(); clipData != nil && hx == 0 && hy == 0 && cl == f32.FRect(cl.Round()) {
+				// The transformed rectangle is axis-aligned and its visible part
+				// covers whole pixels, so the clip bounds alone are exact.
+				clipData = nil
+			}
 
 			if clipData != nil {
-				// The paint operation is sheared or rotated, add a clip path representing
-				// this transformed rectangle.
+				// The paint operation is scaled, sheared or rotated, add a clip path
+				// representing this transformed rectangle.
 				k := opKey{Key: encOp.Key}
 				k = k.SetTransform(t)
 				d.addClipPath(&state, clipData, k, bnd, off)
