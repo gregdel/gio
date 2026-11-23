@@ -495,6 +495,21 @@ func TestOpacity(t *testing.T) {
 	}, nil)
 }
 
+// TestOpacityThenFill covers a full-screen opaque fill after a closed opacity
+// layer: the fill becomes the clear color and must drop the layer too.
+func TestOpacityThenFill(t *testing.T) {
+	run(t, func(ops *op.Ops) {
+		opc := paint.PushOpacity(ops, .5)
+		paint.FillShape(ops, color.NRGBA{R: 255, A: 255}, clip.Rect{Max: image.Pt(64, 64)}.Op())
+		opc.Pop()
+		paint.Fill(ops, color.NRGBA{B: 255, A: 255})
+	}, func(r result) {
+		r.expect(0, 0, colornames.Blue)
+		r.expect(32, 32, colornames.Blue)
+		r.expect(127, 127, colornames.Blue)
+	})
+}
+
 // lerp calculates linear interpolation with color b and p.
 func lerp(a, b f32color.RGBA, p float32) f32color.RGBA {
 	return f32color.RGBA{
