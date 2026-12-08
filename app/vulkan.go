@@ -71,6 +71,13 @@ func newVulkanContext(inst vk.Instance, surf vk.Surface) (*vkContext, error) {
 }
 
 func (c *vkContext) RenderTarget() (gpu.RenderTarget, error) {
+	// A failed refresh can leave no swapchain (vkCreateSwapchainKHR out of
+	// date) or no framebuffers (surface extent check). Report the surface as
+	// out of date so the window refreshes it again instead of handing the
+	// driver a null swapchain.
+	if c.swchain == 0 || len(c.fbos) == 0 {
+		return nil, errOutOfDate
+	}
 	vk.WaitForFences(c.dev, c.fence)
 	vk.ResetFences(c.dev, c.fence)
 
