@@ -79,12 +79,15 @@ func (c *vkContext) RenderTarget() (gpu.RenderTarget, error) {
 		return nil, errOutOfDate
 	}
 	vk.WaitForFences(c.dev, c.fence)
-	vk.ResetFences(c.dev, c.fence)
 
 	imgIdx, err := vk.AcquireNextImage(c.dev, c.swchain, c.acquireSem, 0)
 	if err := mapSurfaceErr(err); err != nil {
 		return nil, err
 	}
+	// Reset the fence only once the frame will be submitted: a fence reset
+	// before a failed acquire is never signaled, and the next WaitForFences
+	// would block forever.
+	vk.ResetFences(c.dev, c.fence)
 	c.presentIdx = imgIdx
 	return gpu.VulkanRenderTarget{
 		WaitSem:     uint64(c.acquireSem),
