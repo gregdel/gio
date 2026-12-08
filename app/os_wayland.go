@@ -1106,6 +1106,16 @@ func (w *window) Configure(options []Option) {
 		}
 	}
 
+	// A window opened fullscreen or maximized never takes the Windowed branch
+	// below, and the compositor's first configure may be 0x0 ("client
+	// decides"). Without a size the client cannot draw its first buffer, so
+	// the compositor (sway) never maps the window nor sends its real size.
+	if w.size == (image.Point{}) && cnf.Size != (image.Point{}) {
+		w.config.Size = cnf.Size
+		w.config.Size.Y += int(w.decoHeight()) * w.scale
+		w.size = w.config.Size.Div(w.scale)
+	}
+
 	switch cnf.Mode {
 	case Fullscreen:
 		switch prev.Mode {
